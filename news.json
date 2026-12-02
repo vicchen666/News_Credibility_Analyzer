@@ -1,0 +1,26 @@
+{
+    "tvbs": {
+        "name": "TVBS",
+        "url": "news.tvbs.com.tw"
+    },
+
+    "liberty_times": {
+        "name": "自由時報",
+        "url": "news.ltn.com.tw"
+    },
+
+    "pts": {
+        "name": "公視",
+        "url": "news.pts.org.tw"
+    },
+
+    "ftv": {
+        "name": "民視",
+        "url": "www.ftvnews.com.tw"
+    },
+
+    "ebc": {
+        "name": "東森",
+        "url": "news.ebc.net.tw"
+    }
+}
