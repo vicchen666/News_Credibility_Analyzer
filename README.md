@@ -28,3 +28,15 @@
 - 公共價值評分
 - 標題與內文一致性評分
 - AI 分析說明
+
+## 環境需求
+
+### 套件
+- pip install requests
+- pip install bs4
+- pip install dotenv
+- pip install google-genai
+
+### API 金鑰
+- NewsData.io API 金鑰 (NEWSDATA_API_KEY)
+- Gemini API 金鑰 (GEMINI_API_KEY)
