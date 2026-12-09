@@ -15,6 +15,8 @@ class Database:
         with open("data/database.json", "w", encoding="utf-8") as f:
             json.dump(self.data, f)
 
+        Log.info("Database cleared: data/database.json")
+
     def add_article(self, news_source, article):
         if news_source not in self.data:
             self.data[news_source] = []

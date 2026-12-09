@@ -1,7 +1,5 @@
 .venv
 .env
-output.txt
-log.txt
 __pycache__
 proposal.md
 data/database.json
