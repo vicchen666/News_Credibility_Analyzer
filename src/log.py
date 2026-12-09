@@ -1,3 +1,5 @@
+import time
+
 class Log:
     @staticmethod
     def clear_log():
@@ -27,4 +29,4 @@ class Log:
     @staticmethod
     def write_log(message, level="INFO"):
         with open("output/log.txt", "a", encoding="utf-8") as log_file:
-            log_file.write(f"{level}: {message}\n")
+            log_file.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {level}: {message}\n")

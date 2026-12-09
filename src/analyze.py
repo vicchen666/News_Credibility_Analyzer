@@ -1,4 +1,103 @@
 from google import genai
+from pydantic import BaseModel
+from src.log import Log
+from src.database import Database
 
-def analyze_news(data, api_key):
-    pass
+
+class ArticleResult(BaseModel):
+    id: int
+    exaggeration_score: int
+    objectivity_score: int
+    evidence_score: int
+    public_value_score: int
+    consistency_score: int
+    reason: str
+
+    political_relevance_score: int
+    kmt_sentiment: int
+    dpp_sentiment: int
+    tpp_sentiment: int
+    political_reason: str
+
+
+class AnalysisResult(BaseModel):
+    results: list[ArticleResult]
+
+class Analyze:
+    def __init__(self, api_key, model="gemini-3.8-flash"):
+        self.api_key = api_key
+        self.articles = []
+        self.client = genai.Client(api_key=self.api_key)
+        self.model = model
+
+    def clear(self):
+        self.articles = []
+
+    def add_article(self, article):
+        self.articles.append(article)
+
+    def analyze_news_api(self):
+        with open("data/analysis_standard.txt", "r", encoding="utf-8") as f:
+            analysis_standard = f.read()
+        prompt = analysis_standard + "\n\n"
+
+        i = 0
+        for article in self.articles:
+            prompt += f"id {i}\n"
+            prompt += f"title: {article['title']}\n"
+            prompt += f"content: {article['text']}\n"
+            i += 1
+
+        analysis_result = self.request_analysis(prompt)
+        Log.debug(f"Analysis result: {analysis_result}")
+
+        if analysis_result is None:
+            for article in self.articles:
+                article['analysis'] = None
+        else:
+            for result in analysis_result.results:
+                self.articles[result.id]['analysis'] = {
+                    "exaggeration_score": result.exaggeration_score,
+                    "objectivity_score": result.objectivity_score,
+                    "evidence_score": result.evidence_score,
+                    "public_value_score": result.public_value_score,
+                    "consistency_score": result.consistency_score,
+                    "reason": result.reason,
+                    "politics": {
+                        "relevance": result.political_relevance_score,
+                        "kmt": result.kmt_sentiment,
+                        "dpp": result.dpp_sentiment,
+                        "tpp": result.tpp_sentiment,
+                        "reason": result.political_reason
+                    }
+                }
+
+    def request_analysis(self, prompt):
+        Log.info("Sending analysis request to Gemini API...")
+        config = genai.types.GenerateContentConfig(
+            temperature=0,
+            # max_output_tokens=2048,
+            response_mime_type="application/json",
+            response_schema=AnalysisResult
+        )
+        try:
+            response = self.client.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=config
+            )
+
+        except Exception as e:
+            Log.error(f"Error during analysis request: {e}")
+            return None
+
+        Log.debug(f"Raw response: {response}")
+
+        return response.parsed
+
+    def analyze_news(self, content):
+        for articles in content.values():
+            for article in articles:
+                self.add_article(article)
+
+        self.analyze_news_api()
