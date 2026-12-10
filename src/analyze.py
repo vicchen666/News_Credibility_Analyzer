@@ -43,9 +43,14 @@ class Analyze:
 
         i = 0
         for article in self.articles:
+            content = article.get('text', '')
+            if len(content) > 1000:
+                Log.warning(f"Article content exceeds 1000 characters. Truncating for analysis. Article title: {article['title']}")
+                content = content[:1000]  # Truncate to first 1000 characters
+                content += " ... [Content truncated for analysis]"
             prompt += f"id {i}\n"
             prompt += f"title: {article['title']}\n"
-            prompt += f"content: {article['text']}\n"
+            prompt += f"content: {content}\n"
             i += 1
 
         analysis_result = self.request_analysis(prompt)
@@ -57,6 +62,7 @@ class Analyze:
         else:
             for result in analysis_result.results:
                 self.articles[result.id]['analysis'] = {
+                    "analysis_model": self.model,
                     "exaggeration_score": result.exaggeration_score,
                     "objectivity_score": result.objectivity_score,
                     "evidence_score": result.evidence_score,

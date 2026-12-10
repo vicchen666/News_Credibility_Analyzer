@@ -1,5 +1,6 @@
 import json
 from src.log import Log
+from src.database import Database
 
 class Statistics:
     def __init__(self):
@@ -26,13 +27,15 @@ class Statistics:
         return self.sum / self.count
 
 class Summary:
-    def clear_summary(self):
+    @staticmethod
+    def clear_summary():
         with open("output/summary.txt", "w", encoding="utf-8") as f:
             f.write("")
 
         Log.info("Summary file cleared: output/summary.txt")
 
-    def save_summary(self, summary_results, title="Summary Results"):
+    @staticmethod
+    def save_summary(summary_results, title="Summary Results"):
         with open("data/news.json", "r", encoding="utf-8") as f:
             news_data = json.load(f)
 
@@ -77,7 +80,8 @@ class Summary:
 
         Log.info(f"Summary results saved to output/summary.txt with title: {title}")
 
-    def summarize(self, data, category=None):
+    @staticmethod
+    def summarize(data, category=None):
         summary_results = {}
         for news, articles in data.items():
             summary_results[news] = {
@@ -117,5 +121,15 @@ class Summary:
 
         Log.info(f"Summary results generated for {len(summary_results)} news sources.")
         return summary_results
-
     
+    @staticmethod
+    def process_summaries(category=None):
+        Summary.clear_summary()
+        database = Database()
+        summary_results = Summary.summarize(database.data, category=category)
+        if category:
+            title = f"Summary Results for Category: {category} in Database"
+        else:
+            title = "Summary Results in Database"
+
+        Summary.save_summary(summary_results, title=title)
