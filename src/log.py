@@ -1,8 +1,11 @@
+import os
 import time
 
 class Log:
     @staticmethod
     def clear_log():
+        if not os.path.exists("output"):
+            os.makedirs("output")
         with open("output/log.txt", "w", encoding="utf-8") as log_file:
             log_file.write("")
 
@@ -14,7 +17,7 @@ class Log:
     @staticmethod
     def info(message):
         Log.write_log(message, level="INFO")
-        print(f"INFO: {message}")
+        # print(f"INFO: {message}")
 
     @staticmethod
     def warning(message):
@@ -29,7 +32,7 @@ class Log:
     @staticmethod
     def debug(message):
         Log.write_log(message, level="DEBUG")
-        print(f"DEBUG: {message}")
+        # print(f"DEBUG: {message}")
 
     @staticmethod
     def write_log(message, level="INFO"):

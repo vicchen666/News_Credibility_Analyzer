@@ -1,3 +1,4 @@
+import json
 from src.database import Database
 import src.news_handler as news_handler
 from src.summary import Summary
@@ -5,31 +6,11 @@ from src.log import Log
 
 class CLI:
     def __init__(self):
-        self.gemini_model_list = [
-            "gemini-3.8-flash",
-            "gemini-4-hydrogen",
-            "gemini-3.6-flash"
-        ]
-
-        self.categories_list = [
-            "top",
-            "politics",
-            "crime",
-            "sports",
-            "entertainment",
-            "technology",
-            "health",
-            "business",
-            "science"
-        ]
-
-        self.news_list = [
-            "tvbs",
-            "ltn",
-            "pts",
-            "ftv",
-            "ebc"
-        ]
+        with open("data/data.json", "r", encoding="utf-8") as f:
+            data = json.load(f)
+            self.model_list = data.get("models", [])
+            self.categories_list = data.get("news_categories", [])
+            self.news_sources_list = data.get("news_sources", {}).keys()
     
     def run(self, newsdata_api_key=None, gemini_api_key=None):
         Log.output("Welcome to the News Credibility Analyzer!")
@@ -60,7 +41,7 @@ class CLI:
                 self.unknown_command(command)
 
     def exit(self):
-        Log.output("Exiting the program. Goodbye!")
+        Log.output("Exiting the program.")
 
     def help(self):
         Log.output("Available commands:")
@@ -69,13 +50,13 @@ class CLI:
         Log.output("  get [-c | --category] <category> - Fetch news articles for a specific category.")
         Log.output("  get [-a | --no-analyze] - Fetch news articles without analysis by Gemini.")
         Log.output("  get [-s | --no-summary] - Fetch news articles without generating summaries.")
-        Log.output("  get [-m | --model] <model_number> - Specify which Model to use for analysis. (default is 0, which is gemini-3.8-flash).")
+        Log.output("  get [-m | --model] <model_number> <retry_times> <retry_delay> - Specify which Model to use for analysis, and the number of times to retry and the delay between retries. (default is 0, which is gemini-3.8-flash, and 0 retries, 0 delay).")
         Log.output("  get [-r | --min-articles] <number> - Specify the minimum number of articles to fetch (default is 50).")
         Log.output("  get [-n | --news] <news_source1>,<news_source2>,... - Specify the news source to fetch articles from. (default is all sources).")
         Log.output("  sum     - Generate summaries for articles that have already been analyzed and saved in the database.")
         Log.output("  sum [-c | --category] <category> - Generate summaries for a specific category.")
         Log.output("  info news - Show available news sources.")
-        Log.output("  info gemini - Show available Gemini models.")
+        Log.output("  info models - Show available AI models.")
         Log.output("  info categories - Show available news categories.")
         Log.output("  data    - Show database information.")
         Log.output("  data clear   - Clear all articles from the database.")
@@ -85,10 +66,12 @@ class CLI:
     def get(self, segments):
         analyze_enabled = True
         category = None
-        gemini_model = self.gemini_model_list[0]  # Default to the first model
+        model = self.model_list[0]  # Default to the first model
+        retry_times = 0  # Default to 0 retries
+        retry_delay = 0  # Default to 0 seconds delay
         min_articles = 50
         summary_enabled = True
-        news_sources = self.news_list  # Default to all news sources
+        news_sources = self.news_sources_list  # Default to all news sources
         if "-a" in segments or "--no-analyze" in segments:
             analyze_enabled = False
 
@@ -106,13 +89,27 @@ class CLI:
                 return
 
         if "-m" in segments or "--model" in segments:
+            gemini_model_index = segments.index("-m") if "-m" in segments else segments.index("--model")
+
             try:
-                gemini_model_index = segments.index("-m") if "-m" in segments else segments.index("--model")
-                gemini_model = self.gemini_model_list[int(segments[gemini_model_index + 1])]
-                
+                model = self.model_list[int(segments[gemini_model_index + 1])]
             except (ValueError, IndexError):
                 Log.error("Please provide a valid model number after '-m' or '--model'.")
                 return
+
+            try:
+                retry_times = int(segments[gemini_model_index + 2])
+                if retry_times < 0:
+                    Log.error("Retry times must be a non-negative integer.")
+                    return
+
+                retry_delay = int(segments[gemini_model_index + 3])
+                if retry_delay < 0:
+                    Log.error("Retry delay must be a non-negative integer.")
+                    return
+
+            except:
+                pass  # If retry_times or retry_delay are not provided, defaults will be used (0 retries, 0 delay)
 
         if "-s" in segments or "--no-summary" in segments:
             summary_enabled = False
@@ -130,7 +127,7 @@ class CLI:
                 news_sources_index = segments.index("-n") if "-n" in segments else segments.index("--news")
                 news_sources = segments[news_sources_index + 1].split(",")
 
-                if not all(source in self.news_list for source in news_sources):
+                if not all(news_source in self.news_sources_list for news_source in news_sources):
                     Log.error("One or more specified news sources are invalid.")
                     return
 
@@ -140,7 +137,10 @@ class CLI:
 
         news_handler.process_news_data(
             analyze_enabled=analyze_enabled,
-            category=category, gemini_model=gemini_model,
+            category=category,
+            model=model,
+            retry_times=retry_times,
+            retry_delay=retry_delay,
             summary_enabled=summary_enabled,
             min_articles=min_articles,
             news_sources=news_sources,
@@ -175,16 +175,20 @@ class CLI:
 
         if segments[1] == "news":
             Log.output("Available news sources:")
-            for news in self.news_list:
-                Log.output(f"  {news}")
-        elif segments[1] == "gemini":
-            Log.output("Available Gemini models:")
-            for i, model in enumerate(self.gemini_model_list):
+            output = "  "
+            for news_source in self.news_sources_list:
+                output += f"{news_source}, "
+            Log.output(output[:-2])  # Remove the last comma and space
+        elif segments[1] == "models":
+            Log.output("Available AI models:")
+            for i, model in enumerate(self.model_list):
                 Log.output(f"  {i}: {model}")
         elif segments[1] == "categories":
+            output = "  "
             Log.output("Available news categories:")
             for category in self.categories_list:
-                Log.output(f"  {category}")
+                output += f"{category}, "
+            Log.output(output[:-2])  # Remove the last comma and space
         else:
             Log.error("Invalid information type.")
     
@@ -198,11 +202,10 @@ class CLI:
         database = Database()
         database_stats = database.get_num_articles()
 
-        for news, stats in database_stats.items():
-            Log.output(f"  {news}: {stats['total']} articles")
+        for news_source, stats in database_stats.items():
+            Log.output(f"  {news_source}: {stats['total']} articles")
             Log.output(f"    Analyzed: {stats['analyzed']}")
             Log.output(f"    Not analyzed: {stats['not_analyzed']}")
-
 
     def data_clear(self, segments):
         database = Database()
@@ -212,7 +215,7 @@ class CLI:
                 news_sources_index = segments.index("-n") if "-n" in segments else segments.index("--news")
                 news_sources = segments[news_sources_index + 1].split(",")
         
-                if not all(source in self.news_list for source in news_sources):
+                if not all(news_source in self.news_sources_list for news_source in news_sources):
                     Log.error("One or more specified news sources are invalid.")
                     return
                 

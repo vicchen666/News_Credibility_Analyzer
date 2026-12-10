@@ -1,7 +1,7 @@
+import time
 from google import genai
 from pydantic import BaseModel
 from src.log import Log
-from src.database import Database
 
 
 class ArticleResult(BaseModel):
@@ -36,7 +36,7 @@ class Analyze:
     def add_article(self, article):
         self.articles.append(article)
 
-    def analyze_news_api(self):
+    def analyze_news_api(self, retry_times=0, retry_delay=0):
         with open("data/analysis_standard.txt", "r", encoding="utf-8") as f:
             analysis_standard = f.read()
         prompt = analysis_standard + "\n\n"
@@ -53,7 +53,7 @@ class Analyze:
             prompt += f"content: {content}\n"
             i += 1
 
-        analysis_result = self.request_analysis(prompt)
+        analysis_result = self.request_analysis(prompt, retry_times=retry_times, retry_delay=retry_delay)
         Log.debug(f"Analysis result: {analysis_result}")
 
         if analysis_result is None:
@@ -78,8 +78,10 @@ class Analyze:
                     }
                 }
 
-    def request_analysis(self, prompt):
-        Log.info("Sending analysis request to Gemini API...")
+    def request_analysis(self, prompt, retry_times=0, retry_delay=0):
+        Log.info(f"Sending analysis request to {self.model} using Gemini API...")
+        # Log.debug(f"List of available models: {[model.name for model in self.client.models.list()]}")
+
         config = genai.types.GenerateContentConfig(
             temperature=0,
             # max_output_tokens=2048,
@@ -94,16 +96,20 @@ class Analyze:
             )
 
         except Exception as e:
-            Log.error(f"Error during analysis request: {e}")
+            Log.error(f"Error during analysis request: {e}.")
+            if retry_times > 0:
+                Log.info(f"Retrying analysis request ({retry_times} retries left, waiting {retry_delay} seconds)...")
+                time.sleep(retry_delay)
+                return self.request_analysis(prompt, retry_times=retry_times - 1, retry_delay=retry_delay)
             return None
 
         Log.debug(f"Raw response: {response}")
 
         return response.parsed
 
-    def analyze_news(self, content):
+    def analyze_news(self, content, retry_times=0, retry_delay=0):
         for articles in content.values():
             for article in articles:
                 self.add_article(article)
 
-        self.analyze_news_api()
+        self.analyze_news_api(retry_times=retry_times, retry_delay=retry_delay)

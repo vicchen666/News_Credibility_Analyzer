@@ -1,9 +1,15 @@
 import json
+import os
 from src.log import Log
 
 class Database:
     def __init__(self):
-        with open("data/database.json", "r", encoding="utf-8") as f:
+        path = "data/database.json"
+        if not os.path.exists(path):
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({}, f, ensure_ascii=False, indent=4)
+
+        with open(path, "r", encoding="utf-8") as f:
             self.data = json.load(f)
 
     def save(self):
@@ -42,7 +48,6 @@ class Database:
 
         same_article = [stored_article for stored_article in self.data[news_source] if stored_article['url'] == article['url']]
         if len(same_article) > 0:
-            # Log.debug(f"Duplicate article found in database: {same_article}")
             if same_article[0].get('analysis') == None:
                 self.data[news_source].remove(same_article[0])
                 Log.info(f"Article already exists in database but has no analysis.")
@@ -55,9 +60,9 @@ class Database:
         self.save()
 
     def add_articles(self, content):
-        for news, articles in content.items():
+        for news_source, articles in content.items():
             for article in articles:
-                self.add_article(news, article)
+                self.add_article(news_source, article)
 
     def in_database(self, news_source, url):
         if news_source not in self.data:
@@ -79,27 +84,27 @@ class Database:
         analyzed_articles = {}
         not_analyzed_articles = {}
 
-        for news, articles in self.data.items():
-            analyzed_articles[news] = []
-            not_analyzed_articles[news] = []
+        for news_source, articles in self.data.items():
+            analyzed_articles[news_source] = []
+            not_analyzed_articles[news_source] = []
             for article in articles:
                 if article.get('analysis') is None:
-                    not_analyzed_articles[news].append(article)
+                    not_analyzed_articles[news_source].append(article)
                 else:
-                    analyzed_articles[news].append(article)
+                    analyzed_articles[news_source].append(article)
 
         return_dict = {}
-        for news in self.data.keys():
-            return_dict[news] = {
-                "total": len(analyzed_articles[news]) + len(not_analyzed_articles[news]),
-                "analyzed": len(analyzed_articles[news]),
-                "not_analyzed": len(not_analyzed_articles[news])
+        for news_source in self.data.keys():
+            return_dict[news_source] = {
+                "total": len(analyzed_articles[news_source]) + len(not_analyzed_articles[news_source]),
+                "analyzed": len(analyzed_articles[news_source]),
+                "not_analyzed": len(not_analyzed_articles[news_source])
             }
 
         return_dict['total'] = {
             "total": sum(len(articles) for articles in self.data.values()),
-            "analyzed": sum(len(analyzed_articles[news]) for news in self.data.keys()),
-            "not_analyzed": sum(len(not_analyzed_articles[news]) for news in self.data.keys())
+            "analyzed": sum(len(analyzed_articles[news_source]) for news_source in self.data.keys()),
+            "not_analyzed": sum(len(not_analyzed_articles[news_source]) for news_source in self.data.keys())
         }
 
         return return_dict

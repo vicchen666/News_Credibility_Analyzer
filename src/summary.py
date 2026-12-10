@@ -1,3 +1,4 @@
+import os
 import json
 from src.log import Log
 from src.database import Database
@@ -29,6 +30,8 @@ class Statistics:
 class Summary:
     @staticmethod
     def clear_summary():
+        if not os.path.exists("output"):
+            os.makedirs("output")
         with open("output/summary.txt", "w", encoding="utf-8") as f:
             f.write("")
 
@@ -36,16 +39,16 @@ class Summary:
 
     @staticmethod
     def save_summary(summary_results, title="Summary Results"):
-        with open("data/news.json", "r", encoding="utf-8") as f:
-            news_data = json.load(f)
+        with open("data/data.json", "r", encoding="utf-8") as f:
+            news_sources_data = json.load(f).get("news_sources", {})
 
         with open("output/summary.txt", "a", encoding="utf-8") as f:
             f.write(f"{'='*len(title)}\n")
             f.write(f"{title}\n")
             f.write(f"{'='*len(title)}\n\n")
-            for news, stats in summary_results.items():
+            for news_source, stats in summary_results.items():
                 summary_string = ""
-                summary_string += f"News Source: {news_data[news]['name']}\n"
+                summary_string += f"News Source: {news_sources_data[news_source]['name']}\n"
                 summary_string += f"Total Articles: {stats['total']}\n"
                 summary_string += f"Analyzed Articles: {stats['analyzed']}\n"
                 summary_string += f"Not Analyzed Articles: {stats['not_analyzed']}\n"
@@ -83,8 +86,8 @@ class Summary:
     @staticmethod
     def summarize(data, category=None):
         summary_results = {}
-        for news, articles in data.items():
-            summary_results[news] = {
+        for news_source, articles in data.items():
+            summary_results[news_source] = {
                 "total": 0,
                 "analyzed": 0,
                 "not_analyzed": 0,
@@ -104,20 +107,20 @@ class Summary:
                 if category is not None and category not in article.get('categories', ''):
                     continue
 
-                summary_results[news]["total"] += 1
+                summary_results[news_source]["total"] += 1
                 if article.get('analysis') is None:
-                    summary_results[news]["not_analyzed"] += 1
+                    summary_results[news_source]["not_analyzed"] += 1
                 else:
-                    summary_results[news]["analyzed"] += 1
-                    for key in summary_results[news].keys():
+                    summary_results[news_source]["analyzed"] += 1
+                    for key in summary_results[news_source].keys():
                         if key in article['analysis']:
                             if key == "politics":
-                                for sub_key in summary_results[news][key].keys():
+                                for sub_key in summary_results[news_source][key].keys():
                                     score = article['analysis'][key][sub_key]
-                                    summary_results[news][key][sub_key].update(score, url=article['url'])
+                                    summary_results[news_source][key][sub_key].update(score, url=article['url'])
                             else:
                                 score = article['analysis'][key]
-                                summary_results[news][key].update(score, url=article['url'])
+                                summary_results[news_source][key].update(score, url=article['url'])
 
         Log.info(f"Summary results generated for {len(summary_results)} news sources.")
         return summary_results

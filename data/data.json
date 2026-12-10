@@ -1,0 +1,49 @@
+{
+    "news_sources": {
+        "tvbs": {
+            "name": "TVBS",
+            "url": "news.tvbs.com.tw"
+        },
+
+        "ltn": {
+            "name": "自由時報",
+            "url": "news.ltn.com.tw"
+        },
+
+        "pts": {
+            "name": "公視",
+            "url": "news.pts.org.tw"
+        },
+
+        "ftv": {
+            "name": "民視",
+            "url": "www.ftvnews.com.tw"
+        },
+
+        "ebc": {
+            "name": "東森新聞",
+            "url": "news.ebc.net.tw"
+        }
+    },
+    "news_categories": [
+        "top",
+        "politics",
+        "crime",
+        "sports",
+        "entertainment",
+        "technology",
+        "health",
+        "business",
+        "science"
+    ],
+    "models": [
+        "gemini-3.8-flash",
+        "gemini-3.7-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash",
+        "gemini-3.0-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-4-hydrogen"
+    ]
+}
