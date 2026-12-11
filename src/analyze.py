@@ -37,6 +37,7 @@ class Analyze:
         self.articles.append(article)
 
     def analyze_news_api(self, retry_times=0, retry_delay=0):
+        Log.output(f"Analyzing {len(self.articles)} articles using {self.model} model...")
         with open("data/analysis_standard.txt", "r", encoding="utf-8") as f:
             analysis_standard = f.read()
         prompt = analysis_standard + "\n\n"
@@ -79,7 +80,7 @@ class Analyze:
                 }
 
     def request_analysis(self, prompt, retry_times=0, retry_delay=0):
-        Log.info(f"Sending analysis request to {self.model} using Gemini API...")
+        Log.output(f"Sending analysis request to {self.model} using Gemini API...")
         # Log.debug(f"List of available models: {[model.name for model in self.client.models.list()]}")
 
         config = genai.types.GenerateContentConfig(
@@ -103,7 +104,7 @@ class Analyze:
                 return self.request_analysis(prompt, retry_times=retry_times - 1, retry_delay=retry_delay)
             return None
 
-        Log.debug(f"Raw response: {response}")
+        # Log.debug(f"Raw response: {response}")
 
         return response.parsed
 

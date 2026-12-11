@@ -61,6 +61,8 @@ class CLI:
         Log.output("  data    - Show database information.")
         Log.output("  data clear   - Clear all articles from the database.")
         Log.output("  data clear [-n | --news] <news_source1>,<news_source2>,... - Clear articles from specific news sources in the database.")
+        Log.output("  data clear [-m | --model] <model1>,<model2>,... - Clear articles analyzed by specific models in the database.")
+        Log.output("  data clear [-a | --analysis-only] - Clear only the analysis results from the database, keeping the articles themselves.")
         Log.output("  exit    - Exit the program.")
 
     def get(self, segments):
@@ -200,15 +202,27 @@ class CLI:
 
     def data_status(self, segments):
         database = Database()
-        database_stats = database.get_num_articles()
+        database_article_stats = database.get_num_articles()
 
-        for news_source, stats in database_stats.items():
+        for news_source, stats in database_article_stats.items():
             Log.output(f"  {news_source}: {stats['total']} articles")
             Log.output(f"    Analyzed: {stats['analyzed']}")
             Log.output(f"    Not analyzed: {stats['not_analyzed']}")
 
+        database_model_stats = database.get_num_models()
+        if database_model_stats:
+            Log.output("\n  AI Models:")
+            for model, count in database_model_stats.items():
+                Log.output(f"    {model}: {count} articles")
+
     def data_clear(self, segments):
         database = Database()
+        news_sources = self.news_sources_list  # Default to all news sources``
+        models = None
+        clear_analysis_only = False
+
+        if "-a" in segments or "--analysis-only" in segments:
+            clear_analysis_only = True
 
         if "-n" in segments or "--news" in segments:
             try:
@@ -218,24 +232,37 @@ class CLI:
                 if not all(news_source in self.news_sources_list for news_source in news_sources):
                     Log.error("One or more specified news sources are invalid.")
                     return
-                
-                if not self.yes_or_no(f"Are you sure you want to clear articles from the following news sources: {', '.join(news_sources)}?"):
-                    Log.output("Clear operation cancelled.")
-                    return
-
-                database.clear(news_sources=news_sources)
-                Log.output(f"Cleared articles from news sources: {', '.join(news_sources)}")
 
             except (ValueError, IndexError):
                 Log.error("Please provide a valid news source after '-n' or '--news'.")
                 return
-        else:
-            if not self.yes_or_no("Are you sure you want to clear all articles?"):
-                Log.output("Clear operation cancelled.")
+
+        if "-m" in segments or "--model" in segments:
+            try:
+                models_index = segments.index("-m") if "-m" in segments else segments.index("--model")
+                models = segments[models_index + 1].split(",")
+                models = [self.model_list[int(model)] for model in models]  # Convert model numbers to model names
+
+            except (ValueError, IndexError):
+                Log.error("Please provide a valid model number after '-m' or '--model'.")
                 return
 
-            database.clear_all()
-            Log.output("Cleared all articles from the database.")
+        Log.output(f"Criteria for clearing articles:")
+        Log.output(f"  News sources: {', '.join(news_sources)}")
+        if models:
+            Log.output(f"  Models: {', '.join(models)}")
+        if clear_analysis_only:
+            Log.output(f"  Clear analysis only: Yes")
+        if not self.yes_or_no(f"Are you sure you want to clear articles matching all specified criteria? This action cannot be undone."):
+            Log.output("Clear operation cancelled.")
+            return
+
+        # Only clear the articles that match all the specified criteria, or clear all if none specified
+        database.clear(news_sources=news_sources, models=models, clear_analysis_only=clear_analysis_only)
+        if clear_analysis_only:
+            Log.output(f"Cleared analysis results.")
+        else:
+            Log.output(f"Cleared articles from the database.")
 
     def yes_or_no(self, prompt):
         while True:
