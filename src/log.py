@@ -10,6 +10,10 @@ class Log:
             log_file.write("")
 
     @staticmethod
+    def input(message):
+        Log.write_log(message, level="INPUT")
+        
+    @staticmethod
     def output(message, level="OUTPUT"):
         Log.write_log(message, level=level)
         print(f"{message}")

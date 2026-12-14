@@ -178,6 +178,7 @@ class NewsWebHandler:
             "pts": NewsWebHandler.pts,
             "ftv": NewsWebHandler.ftv,
             "ebc": NewsWebHandler.ebc,
+            "setn": NewsWebHandler.setn
         }
         return HANDLERS[news_source]
 
@@ -349,5 +350,30 @@ class NewsWebHandler:
                 p.decompose()
 
         text = content.get_text(strip=True)
+
+        return text
+
+    @staticmethod
+    def setn(url):
+        soup = NewsWebHandler.get_news_soup(url)
+        if not soup:
+            Log.error(f"Failed to fetch news from {url}.")
+            return None
+
+        content = soup.find("div", id="newsContent")
+
+        if not content:
+            Log.error(f"Failed to find article content in the HTML of {url}.")
+            return None
+
+        text_parts = []
+
+        for element in content.find_all("p"):
+            text = element.get_text(strip=True)
+
+            if text:
+                text_parts.append(text)
+
+        text = "".join(text_parts)
 
         return text

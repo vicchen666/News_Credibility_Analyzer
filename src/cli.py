@@ -20,6 +20,7 @@ class CLI:
         self.gemini_api_key = gemini_api_key
         while True:
             command = input("> ").strip()
+            Log.input(f"User command: {command}")
             segments = command.split()
             if not segments:
                 continue

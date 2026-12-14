@@ -23,6 +23,11 @@
         "ebc": {
             "name": "東森新聞",
             "url": "news.ebc.net.tw"
+        },
+
+        "setn": {
+            "name": "三立新聞",
+            "url": "www.setn.com"
         }
     },
     "news_categories": [
