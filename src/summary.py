@@ -105,7 +105,13 @@ class Summary:
             }
             for article in articles:
                 if category is not None and category not in article.get('categories', ''):
-                    continue
+                    if category == "politics":
+                        if article.get('analysis') is None:
+                            continue
+                        if article['analysis'].get('politics').get('relevance') < 50:
+                            continue
+                    else:
+                        continue
 
                 summary_results[news_source]["total"] += 1
                 if article.get('analysis') is None:
